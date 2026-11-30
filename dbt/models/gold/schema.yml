@@ -72,3 +72,11 @@ models:
               arguments:
                 to: ref('dim_region')
                 field: region_id
+
+  - name: gold_hourly_profile
+    description: "KPI table for the dashboard headline: average carbon intensity (national actual) and GB solar and gas share by UK hour of day, September 2026."
+    columns:
+      - name: hour_uk
+        data_tests:
+          - not_null
+          - unique
