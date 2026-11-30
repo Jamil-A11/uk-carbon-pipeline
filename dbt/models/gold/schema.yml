@@ -28,3 +28,25 @@ models:
               arguments:
                 to: ref('dim_time')
                 field: from_ts
+
+  - name: fact_regional_intensity
+    description: "One row per region per half-hour: forecast and intensity label. Foreign keys: from_ts → dim_time, region_id → dim_region."
+    data_tests:
+      - unique:
+          arguments:
+            column_name: "concat(region_id, '-', from_ts)"
+    columns:
+      - name: from_ts
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_time')
+                field: from_ts
+      - name: region_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_region')
+                field: region_id
