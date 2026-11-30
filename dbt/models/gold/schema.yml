@@ -50,3 +50,25 @@ models:
               arguments:
                 to: ref('dim_region')
                 field: region_id
+
+  - name: fact_generation_mix
+    description: "One row per fuel per region per half-hour: percentage share of generation. Foreign keys: from_ts → dim_time, region_id → dim_region."
+    data_tests:
+      - unique:
+          arguments:
+            column_name: "concat(region_id, '-', from_ts, '-', fuel)"
+    columns:
+      - name: from_ts
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_time')
+                field: from_ts
+      - name: region_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_region')
+                field: region_id
