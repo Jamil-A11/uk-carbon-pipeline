@@ -80,3 +80,11 @@ models:
         data_tests:
           - not_null
           - unique
+  
+  - name: gold_region_summary
+    description: "KPI table: average forecast carbon intensity per real region (aggregates excluded), September 2026. National Grid modelled regional figures."
+    columns:
+      - name: region_id
+        data_tests:
+          - not_null
+          - unique
