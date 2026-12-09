@@ -88,3 +88,10 @@ models:
         data_tests:
           - not_null
           - unique
+
+  - name: gold_region_fuel_mix
+    description: "KPI table (long format for Tableau): average share of generation by fuel for each real region, September 2026."
+    data_tests:
+      - unique:
+          arguments:
+            column_name: "concat(region_id, '-', fuel)"
