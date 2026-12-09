@@ -95,3 +95,11 @@ models:
       - unique:
           arguments:
             column_name: "concat(region_id, '-', fuel)"
+
+  - name: gold_daily_summary
+    description: "KPI table: average actual carbon intensity per complete UK day (48 half-hours), with day name and weekend flag, September 2026."
+    columns:
+      - name: date_uk
+        data_tests:
+          - not_null
+          - unique
