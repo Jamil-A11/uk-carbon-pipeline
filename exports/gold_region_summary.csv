@@ -1,0 +1,15 @@
+region_id,region_name,avg_forecast_gco2
+1,North Scotland,0.0
+2,South Scotland,0.2
+4,North East England,11.3
+3,North West England,19.8
+6,North Wales & Merseyside,35.5
+8,West Midlands,78.8
+5,Yorkshire,82.2
+10,East England,115.1
+13,London,132.0
+14,South East England,147.6
+9,East Midlands,151.3
+12,South England,153.7
+11,South West England,251.7
+7,South Wales,266.2
