@@ -1,6 +1,12 @@
 # UK Grid Carbon Intensity Pipeline
 
-An end-to-end data pipeline that ingests half-hourly carbon intensity data for Great Britain's electricity grid from the National Grid ESO API, and models it using a medallion (bronze / silver / gold) architecture.
+An end-to-end data pipeline that ingests half-hourly carbon intensity data for Great Britain's electricity grid from the National Energy System Operator's (NESO) Carbon Intensity API, models it using a medallion (bronze / silver / gold) architecture, and presents the results in a Tableau dashboard.
+
+## Dashboard
+
+**[View the live dashboard on Tableau Public](https://public.tableau.com/app/profile/jamil.ahmed6925/viz/BritainsCarbonIntensityTracker/CarbonIntensityTracker)**
+
+[![Britain's Carbon Intensity Tracker dashboard](docs/dashboard.png)](https://public.tableau.com/app/profile/jamil.ahmed6925/viz/BritainsCarbonIntensityTracker/CarbonIntensityTracker)
 
 ## Key finding
 
@@ -14,10 +20,16 @@ In September 2026, electricity in Great Britain was cleanest around noon UK time
 | 11:00 | **74.5** (lowest) | **22.4** (highest) | **12.3** (lowest) |
 | 18:00 | **148.8** (highest) | 0.4 | **30.4** (highest) |
 
+### More findings (September 2026)
+
+- **Regions:** South Wales had the highest average forecast intensity (266.2 g/kWh, 67.5% gas), while North Scotland averaged 0.0 (98.2% wind).
+- **Biomass matters too:** Yorkshire had less gas than the West Midlands (8.8% vs 19.0%) but a higher intensity (82.2 vs 78.8 g/kWh). Biomass made up 39.6% of its mix, and the API counts emissions for it.
+- **Weekends:** about 20% cleaner on average (91.3 vs 114.3 g/kWh), but individual days varied far more, from 60.4 to 189.9. This is one month of data, so it is a pattern rather than a rule.
+
 ## Architecture
 
 ```
-National Grid Carbon Intensity API
+NESO Carbon Intensity API
         │  ingestion/backfill.py      (Python: extract)
         ▼
 data/bronze/*.json                    raw API responses, one file per day
@@ -33,7 +45,12 @@ warehouse.duckdb
 └── silver_regional_generation_mix    233,280 rows   (one per fuel per region per half-hour)
         │
         ▼
-gold → dashboard (coming next)
+├── dim_region, dim_time                star schema dimensions
+├── fact_* (3 tables)                   national, regional, generation mix
+└── gold_* (4 tables)                   KPI tables for the dashboard
+        │  ingestion/export_gold.py   (DuckDB COPY: export)
+        ▼
+exports/*.csv → Tableau Public
 ```
 
 ### dbt lineage
@@ -48,12 +65,30 @@ gold → dashboard (coming next)
 | `silver_regional_intensity` | one region per half-hour | as above, plus boundary duplicates removed with `ROW_NUMBER()` and an `is_aggregate` flag for England/Scotland/Wales/GB |
 | `silver_regional_generation_mix` | one fuel per region per half-hour | `generation_mix` list unpacked into rows with `unnest`, built on the regional model with `ref()` |
 
-13 dbt data tests check the grain of every table (`unique`, `not_null`) and the allowed intensity labels (`accepted_values`).
+## Gold layer (dbt)
+
+A star schema, so new questions can be answered without rebuilding the pipeline, plus four small KPI tables that feed the dashboard.
+
+| Model | Grain |
+|---|---|
+| `dim_region` | one region (14 real regions + 4 aggregates, flagged) |
+| `dim_time` | one half-hour, with UTC and UK time and a weekend flag |
+| `fact_national_intensity` | one half-hour, with forecast, actual and forecast error |
+| `fact_regional_intensity` | one region per half-hour |
+| `fact_generation_mix` | one fuel per region per half-hour |
+| `gold_hourly_profile` | one UK hour of the day |
+| `gold_region_summary` | one real region |
+| `gold_region_fuel_mix` | one fuel per real region |
+| `gold_daily_summary` | one complete UK day |
+
+## Tests
+
+37 dbt data tests across silver and gold check the grain of the tables (`unique`, `not_null`), the allowed intensity labels (`accepted_values`) and that fact tables match their dimensions (`relationships`).
 
 ## Tech stack
 
-Python (requests) · DuckDB · SQL · dbt · Git/GitHub
-Planned: GitHub Actions (CI/CD) · Streamlit
+Python (requests) · DuckDB · SQL · dbt · Tableau Public · Git/GitHub
+Planned: GitHub Actions (CI/CD)
 
 ## Data quality issues found
 
@@ -74,14 +109,16 @@ pip install -r requirements.txt
 python ingestion/backfill.py      # fetch 1 Sep – 1 Oct 2026 into data/bronze/
 python ingestion/load_bronze.py   # build bronze tables in data/warehouse.duckdb
 cd dbt
-dbt run --profiles-dir .          # build silver models
+dbt run --profiles-dir .          # build silver and gold models
 dbt test --profiles-dir .         # run data tests
+cd ..
+python ingestion/export_gold.py   # export KPI tables to exports/
 ```
 
 ## Status
 
 - [x] Phase 1: Bronze ingestion (national + regional, September 2026)
 - [x] Phase 2: Silver cleaning with dbt + data tests
-- [ ] Phase 3: Gold star schema + KPIs
+- [x] Phase 3: Gold star schema + KPIs
 - [ ] Phase 4: CI/CD with GitHub Actions
-- [ ] Phase 5: Streamlit dashboard
+- [x] Phase 5: Tableau Public dashboard
